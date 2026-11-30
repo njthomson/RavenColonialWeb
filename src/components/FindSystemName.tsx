@@ -82,18 +82,28 @@ export class FindSystemName extends Component<FindSystemNameProps, FindSystemNam
             const systemName = o?.key.toString();
             if (!!systemName) {
               this.setState({
-                errorMsg: undefined
+                errorMsg: undefined,
+                searchText: systemName,
               });
               this.props.onMatch(systemName);
             } else {
+              const hasText = !!(v ?? this.state.searchText)?.trim();
               this.setState({
-                errorMsg: 'No matches found'
+                errorMsg: hasText ? 'No matches found' : undefined
               });
+              this.props.onMatch(hasText ? undefined : '');
             }
           }}
           onKeyUp={(ev) => {
-            if (ev.key === 'Enter' && this.state.matches?.length === 1) { this.props.onMatch(this.state.matches[0].text); }
-            if (ev.key === 'Escape') { this.setState({ searchText: '' }); }
+            if (ev.key === 'Enter' && this.state.matches?.length === 1) {
+              const systemName = this.state.matches[0].text;
+              this.setState({ errorMsg: undefined, searchText: systemName });
+              this.props.onMatch(systemName);
+            }
+            if (ev.key === 'Escape') {
+              this.setState({ errorMsg: undefined, searchText: '', searching: false });
+              this.props.onMatch('');
+            }
           }}
         />
 
@@ -107,6 +117,7 @@ export class FindSystemName extends Component<FindSystemNameProps, FindSystemNam
 
   onType = async (txt: string) => {
     txt = decodeURIComponent(txt).trim();
+    this.props.onMatch(txt ? undefined : '');
     this.setState({
       errorMsg: undefined,
       searchText: txt,
@@ -146,10 +157,12 @@ export class FindSystemName extends Component<FindSystemNameProps, FindSystemNam
       this.comboFind.current?.focus(true, true);
       return;
     }
-    if (txt.length < 3) return;
-    if (this.state.matches?.some(m => m.text === txt)) {
+    if (txt.length < 3 || txt !== this.state.searchText?.trim()) return;
+    const exact = this.state.matches?.find(m => m.text.toLowerCase() === txt!.toLowerCase())?.text;
+    if (exact) {
       // we have an exact match - do not search again?
-      this.props.onMatch(txt);
+      this.setState({ errorMsg: undefined, searching: false, searchText: exact });
+      this.props.onMatch(exact);
       return;
     }
 
@@ -200,6 +213,8 @@ export class FindSystemName extends Component<FindSystemNameProps, FindSystemNam
           console.warn(`findSystems (EDSM) failed: ${err.stack}`);
           return searchArdent();
         });
+
+    if (txt !== this.state.searchText?.trim()) return;
 
     const errMsg = matches === undefined
       ? 'Search failed'
