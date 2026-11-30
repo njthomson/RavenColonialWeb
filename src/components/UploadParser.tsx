@@ -178,7 +178,7 @@ const parseJournalFiles = async (files: FileList) => {
 
         if (entry.event === 'MarketSell') {
           const marketName = mapMarketIDs[entry.MarketID];
-          if (isFCName(marketName)) {
+          if (marketName && (isFCName(marketName) || marketName.length === 4)) {
             const key = `${marketName}-${currentSystem}`;
             // console.log(entry);
             if (!fcContributions[key]) {
@@ -203,5 +203,5 @@ const parseJournalFiles = async (files: FileList) => {
 };
 
 const isFCName = (txt: string) => {
-  return txt.length === 7 && txt[3] === '-';
+  return txt && txt.length === 7 && txt[3] === '-';
 }
