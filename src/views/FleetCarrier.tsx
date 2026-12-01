@@ -96,7 +96,7 @@ export class FleetCarrier extends Component<FleetCarrierProps, FleetCarrierState
             fc: fc,
             editCargo: fc.cargo,
             editDisplayName: fc.displayName,
-            editSystemName: fc.systemName,
+            editSystemName: fc.systemName ?? '',
           });
         })
         .catch(err => this.setState({ loading: false, errorMsg: err.message }));
@@ -130,7 +130,7 @@ export class FleetCarrier extends Component<FleetCarrierProps, FleetCarrierState
             onClick={() => {
               this.setState({ refreshing: true });
               api.fc.refreshFC(this.props.marketId)
-                .then(updatedFC => this.setState({ refreshing: false, fc: updatedFC, editCargo: updatedFC.cargo, editSystemName: updatedFC.systemName }))
+                .then(updatedFC => this.setState({ refreshing: false, fc: updatedFC, editCargo: updatedFC.cargo, editSystemName: updatedFC.systemName ?? '' }))
                 .catch(err => {
                   console.error(err.message);
                   if (err.statusCode === 429) {
@@ -201,7 +201,7 @@ export class FleetCarrier extends Component<FleetCarrierProps, FleetCarrierState
             <PrimaryButton
               text='Save'
               iconProps={{ iconName: 'Save' }}
-              disabled={loading}
+              disabled={loading || this.isInvalidSystem()}
               onClick={this.onUpdateCargo}
             />
             <DefaultButton
@@ -246,7 +246,7 @@ export class FleetCarrier extends Component<FleetCarrierProps, FleetCarrierState
 
     return <>
       {this.renderFields()}
-      {fc && <div style={{ marginBottom: 4, paddingLeft: 3 }} ><FindSystemName text={editSystemName} onMatch={systemName => this.setState({ editSystemName: systemName })} /></div>}
+      {fc && <div style={{ marginBottom: 4, paddingLeft: 3 }} ><FindSystemName text={editSystemName} onMatch={systemName => this.setState(prev => ({ editSystemName: systemName, errorMsg: systemName ? undefined : prev.errorMsg }))} /></div>}
 
       {loading && <Spinner size={SpinnerSize.large} labelPosition='right' label={'Loading  ...'} />}
       {!!fc && <EditCargo
@@ -360,6 +360,11 @@ export class FleetCarrier extends Component<FleetCarrierProps, FleetCarrierState
     </table>;
   }
 
+  isInvalidSystem() {
+    const { fc, editSystemName } = this.state;
+    return editSystemName === undefined || (!!fc?.systemName && !editSystemName);
+  }
+
   onUpdateFields = async () => {
     this.setState({ loading: true });
 
@@ -372,14 +377,14 @@ export class FleetCarrier extends Component<FleetCarrierProps, FleetCarrierState
         fc: fcUpdated,
         editCargo: fcUpdated.cargo,
         editDisplayName: fcUpdated.displayName,
-        editSystemName: fcUpdated.systemName,
+        editSystemName: fcUpdated.systemName ?? '',
       });
     } catch (err: any) {
       this.setState({ loading: false, errorMsg: err.message });
     }
   }
 
-  onUpdateLocation = async (systemName: string) => {
+  onUpdateLocation = async (systemName: string): Promise<boolean> => {
     this.setState({ saving: true });
 
     try {
@@ -389,16 +394,22 @@ export class FleetCarrier extends Component<FleetCarrierProps, FleetCarrierState
         fc: fcUpdated,
         editCargo: fcUpdated.cargo,
         editDisplayName: fcUpdated.displayName,
-        editSystemName: fcUpdated.systemName,
+        editSystemName: fcUpdated.systemName ?? '',
       });
+      return true;
     } catch (err: any) {
       this.setState({ saving: false, errorMsg: err.message });
+      return false;
     }
   }
 
   onUpdateCargo = async () => {
     const { fc, editDisplayName, editSystemName } = this.state;
     if (!fc) { return; }
+    if (this.isInvalidSystem()) {
+      this.setState({ errorMsg: 'Unknown system' });
+      return;
+    }
 
     // also save the display name if it has changed
     if (fc.displayName !== editDisplayName) {
@@ -406,7 +417,7 @@ export class FleetCarrier extends Component<FleetCarrierProps, FleetCarrierState
     }
     // also save the location if it has changed
     if (editSystemName && fc.systemName !== editSystemName) {
-      await this.onUpdateLocation(editSystemName);
+      if (!(await this.onUpdateLocation(editSystemName))) { return; }
     }
 
     this.setState({ saving: true });
