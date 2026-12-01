@@ -80,6 +80,10 @@ export const cmdr = {
   getMyNexus: async (): Promise<NexusSummary[]> => {
     return await callAPI<NexusSummary[]>(`/api/cmdr/nexus`);
   },
+
+  getMyStats: async (): Promise<CmdrStats> => {
+    return await callAPI<CmdrStats>(`/api/cmdr/stats`);
+  },
 };
 
 export interface ViewAll {
@@ -101,3 +105,23 @@ export interface CmdrSettings extends CmdrSettingsUpdate {
   lastLogin?: string;
 }
 
+export interface CmdrStats {
+  cmdr: string;
+  countAllDays: number;
+  countSince: string;
+  allTimeCount: number;
+  allTimeSum: number;
+  allTimeCountFC: number;
+  allTimeSumFC: number;
+  daysStart: string;
+  daysEnd: string;
+  days: CmdrStatsDay[];
+}
+
+export interface CmdrStatsDay {
+  date: string;
+  count: number;
+  sum: number;
+  countFC: number;
+  sumFC: number;
+}

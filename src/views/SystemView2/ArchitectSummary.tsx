@@ -1,8 +1,8 @@
 import * as api from '../../api';
 import { Component } from 'react';
-import { ActionButton, DirectionalHint, Icon, IconButton, Link, mergeStyleSets, Panel, PanelType, Spinner, Stack, Toggle } from '@fluentui/react';
+import { ActionButton, DirectionalHint, Icon, IconButton, Link, mergeStyleSets, Panel, PanelType, Spinner, SpinnerSize, Stack, Toggle } from '@fluentui/react';
 import { appTheme, cn } from '../../theme';
-import { asPosNegTxt, isMobile } from '../../util';
+import { asPosNegTxt, isMobile, sum } from '../../util';
 import { BuildStatus, mapStatus } from '../../types2';
 import { SysSnapshot } from '../../api/v2-system';
 import { store } from '../../local-storage';
@@ -16,8 +16,10 @@ import { mapStatusIcon } from './ViewEditStatus';
 import { CopyButton } from '../../components/CopyButton';
 import { CalloutMsg } from '../../components/CalloutMsg';
 import { HaulSize } from '../../components/BigSiteTable/BigSiteTable';
-import { ProjectRef } from '../../types';
+import { oneDay, ProjectRef, twelveHours } from '../../types';
 import { MapData, GalMap } from '../GalMap';
+import { CmdrStats, CmdrStatsDay } from '../../api/cmdr';
+import { IVerticalStackedChartProps, IVSChartDataPoint, VerticalStackedBarChart } from '@fluentui/react-charting';
 
 const css = mergeStyleSets({
   component: {
@@ -73,6 +75,17 @@ const css = mergeStyleSets({
       backgroundColor: appTheme.palette.themeTertiary + '!important',
       color: appTheme.palette.black,
     }
+  },
+  cmdrStats: {
+    td: {
+      paddingRight: 12,
+      textAlign: 'right',
+      borderTop: '1px solid ' + appTheme.palette.themeTertiary,
+    },
+    th: {
+      paddingRight: 12,
+      textAlign: 'right',
+    },
   }
 });
 
@@ -104,6 +117,11 @@ interface ArchitectSummaryState {
   refsHelped?: ProjectRef[]
   systemsHelped?: Record<string, number>;
   showHelped?: boolean;
+
+  loadingStats?: boolean;
+  cmdrStats?: CmdrStats;
+  cmdrStatsLast7?: CmdrStatsDay;
+  cmdrStatsLast28?: CmdrStatsDay;
 }
 
 export class ArchitectSummary extends Component<ArchitectSummaryProps, ArchitectSummaryState> {
@@ -122,6 +140,45 @@ export class ArchitectSummary extends Component<ArchitectSummaryProps, Architect
 
   componentDidMount(): void {
     this.loadData();
+  }
+
+  componentDidUpdate(prevProps: Readonly<ArchitectSummaryProps>, prevState: Readonly<ArchitectSummaryState>, snapshot?: any): void {
+
+    if (prevState.loadingStats === undefined && this.state.loadingStats === true && !this.state.cmdrStats) {
+      api.cmdr.getMyStats()
+        .then(stats => {
+          const ago7D = new Date(Date.now() - (oneDay * 7)).toISOString();
+          const last7Days = stats.days.filter(d => d.date >= ago7D)
+          const cmdrStatsLast7 = {
+            date: '-7',
+            count: sum(last7Days.map(d => d.count ?? 0)),
+            sum: sum(last7Days.map(d => d.sum ?? 0)),
+            countFC: sum(last7Days.map(d => d.countFC ?? 0)),
+            sumFC: sum(last7Days.map(d => d.sumFC ?? 0)),
+          } as CmdrStatsDay;
+
+          const ago28D = new Date(Date.now() - (oneDay * 28)).toISOString();
+          const last28Days = stats.days.filter(d => d.date >= ago28D)
+          const cmdrStatsLast28 = {
+            date: '-28',
+            count: sum(last28Days.map(d => d.count ?? 0)),
+            sum: sum(last28Days.map(d => d.sum ?? 0)),
+            countFC: sum(last28Days.map(d => d.countFC ?? 0)),
+            sumFC: sum(last28Days.map(d => d.sumFC ?? 0)),
+          } as CmdrStatsDay;
+
+          this.setState({
+            loadingStats: false,
+            cmdrStats: stats,
+            cmdrStatsLast7: cmdrStatsLast7,
+            cmdrStatsLast28: cmdrStatsLast28,
+          });
+        })
+        .catch(err => {
+          console.error(`getCmdrStats: ${err.stack}`);
+          this.props.sysView.setState({ errorMsg: err.message });
+        });
+    }
   }
 
   async prepMapData() {
@@ -376,7 +433,7 @@ export class ArchitectSummary extends Component<ArchitectSummaryProps, Architect
   }
 
   render() {
-    const { loading, systems, updatingPop, onlyFav, showMoreStats, moreStats, showHelped, loadingHelped, systemsHelped } = this.state;
+    const { loading, systems, updatingPop, onlyFav, showMoreStats, moreStats, showHelped, loadingHelped, systemsHelped, loadingStats, cmdrStats, cmdrStatsLast7, cmdrStatsLast28 } = this.state;
 
     const filtered = systems?.filter(snapshot => snapshot.fav);
     const rows = (onlyFav && filtered?.length ? filtered : systems)?.map(snapshot => {
@@ -529,7 +586,7 @@ export class ArchitectSummary extends Component<ArchitectSummaryProps, Architect
               style={{ height: 24, fontSize: 12 }}
               iconProps={{ iconName: 'BarChart4', style: { fontSize: 12 } }}
               text='More stats'
-              onClick={() => this.setState({ showMoreStats: !showMoreStats })}
+              onClick={() => this.setState({ showMoreStats: !showMoreStats, loadingStats: true })}
             />
 
             <ActionButton
@@ -625,7 +682,45 @@ export class ArchitectSummary extends Component<ArchitectSummaryProps, Architect
           </Stack>
 
           <h2 style={{ fontWeight: 'normal' }}>
-            Aggregate system effects:
+            Daily haul statistics:
+            <small style={{ paddingLeft: 32, color: 'grey', fontSize: 12 }}>Note: FC cargo tracking began at the end of November 2026</small>
+          </h2>
+          {loadingStats && <div style={{ display: 'inline-block' }}><Spinner size={SpinnerSize.medium} label='Loading stats...' labelPosition='right' /></div>}
+          {!!cmdrStats && <div style={{ fontSize: 14 }}>
+            <div>Hauled: {cmdrStats.countAllDays.toLocaleString()} days since {new Date(cmdrStats.countSince).toLocaleDateString()}</div>
+
+            <table className={css.cmdrStats} cellPadding={2} cellSpacing='0'>
+              <thead>
+                <tr><th /><th>Last 7 days</th><th>Last 28 days</th><th>All time</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th>To construction sites:</th>
+                  <td>{cmdrStatsLast7?.sum.toLocaleString()}</td>
+                  <td>{cmdrStatsLast28?.sum.toLocaleString()}</td>
+                  <td>{cmdrStats.allTimeSum.toLocaleString()}</td>
+                </tr>
+                <tr>
+                  <th>Delivered to FC:</th>
+                  <td>{cmdrStatsLast7?.sumFC.toLocaleString()}</td>
+                  <td>{cmdrStatsLast28?.sumFC.toLocaleString()}</td>
+                  <td>{cmdrStats.allTimeSumFC.toLocaleString()}</td>
+                </tr>
+                <tr>
+                  <th>Total hauled:</th>
+                  <td>{((cmdrStatsLast7?.sum ?? 0) + (cmdrStatsLast7?.sumFC ?? 0)).toLocaleString()}</td>
+                  <td>{((cmdrStatsLast28?.sum ?? 0) + (cmdrStatsLast28?.sumFC ?? 0)).toLocaleString()}</td>
+                  <td>{(cmdrStats.allTimeSum + cmdrStats.allTimeSumFC).toLocaleString()}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div style={{ marginTop: 12, color: 'grey' }}>
+              {getMyDeliveryChart(cmdrStats)}
+            </div>
+          </div>}
+
+          {/* <h2 style={{ fontWeight: 'normal' }}>
+            Aggregate system effects:&nbsp;
             <CalloutMsg msg='Calculated from completed sites only' iconStyle={{ fontSize: 12 }} directionalHint={DirectionalHint.rightCenter} />
           </h2>
 
@@ -644,7 +739,7 @@ export class ArchitectSummary extends Component<ArchitectSummaryProps, Architect
                 </div>,
               ]
             })}
-          </div>
+          </div> */}
 
           {/* {['complete', 'build', 'plan', 'demolish'].map(status => !moreStats.sumStatus[status] ? null : <div key={`as-${status}`}>
           <h2 style={{ fontWeight: 'normal' }}>
@@ -743,6 +838,47 @@ export class ArchitectSummary extends Component<ArchitectSummaryProps, Architect
 
     </>;
   }
+}
+
+const getMyDeliveryChart = (cmdrStats: CmdrStats) => {
+  const data: IVerticalStackedChartProps[] = cmdrStats.days.map(dd => {
+    // remove 12 hours so each bar fills the hour rather than straddling it
+    const d = new Date(new Date(dd.date).getTime() - twelveHours);
+
+    const dp = {
+      xAxisPoint: d,
+      chartData: [] as IVSChartDataPoint[],
+    };
+    dp.chartData.push({
+      legend: 'To construction sites',
+      data: dd.sum,
+      color: mapStatusColors.complete,
+      xAxisCalloutData: new Date(dd.date).toLocaleString(),
+    } as IVSChartDataPoint);
+    if (!!dd.sumFC) {
+      dp.chartData.push({
+        legend: 'Delivered to FC',
+        data: dd.sumFC,
+        color: mapStatusColors.plan,
+        xAxisCalloutData: new Date(dd.date).toLocaleString(),
+      } as IVSChartDataPoint);
+    }
+    return dp;
+  });
+
+  return <>
+    <VerticalStackedBarChart
+      chartTitle='Daily haul statistics'
+      isCalloutForStack
+      data={data}
+      height={200}
+      styles={{ chartWrapper: 'cmdrs-over-time' }}
+      enableReflow
+      hideTickOverlap
+      wrapXAxisLables
+      enabledLegendsWrapLines
+    />
+  </>;
 }
 
 const getColorBlock = (map: Record<string, Record<BuildStatus, number>>, displayName2: string, status: BuildStatus, stRatio: number) => {

@@ -1,6 +1,7 @@
 
 export const autoUpdateFrequency = 30 * 1000; // 30 seconds
 export const autoUpdateStopDuration = 60 * 60 * 1000; // 60 minutes
+export const twelveHours = (60 * 60 * 1000) * 12; // 12 hours
 export const oneDay = (60 * 60 * 1000) * 24; // 24 hours
 export const twoDays = oneDay * 2; // 2 days
 export const threeWeeks = oneDay * 21; // 21 days
