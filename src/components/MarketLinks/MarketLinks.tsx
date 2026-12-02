@@ -44,7 +44,7 @@ export const MarketLinks: FunctionComponent<{ site: SiteMap2, showName?: boolean
     const weakNames = props.site.links.weakSites.filter(s => s.type.inf === key || s.primaryEconomy === key).map((s: any) => `» ${s.name}`).sort();
 
     linkRows.push(<tr key={`link${props.site.buildId}-${key}`}>
-      <td className={cn.br}>
+      <td className={cn.br} style={{ paddingRight: 8 }}>
         <div style={{ display: 'inline-block', width: 10, height: 10, marginRight: 8, backgroundColor: color, border: '1px solid rgba(0,0,0,0.3)' }}></div>
         {mapName[key]}
       </td>
@@ -79,9 +79,9 @@ export const MarketLinks: FunctionComponent<{ site: SiteMap2, showName?: boolean
     <table className='table-market-links' cellPadding={0} cellSpacing={0} style={{ fontSize: 14 }}>
       <thead>
         <tr>
-          <th className={`${cn.bb} ${cn.br}`}>Economy:</th>
-          <th className={`${cn.bb} ${cn.br}`}>Strong:</th>
-          <th className={cn.bb}>Weak:</th>
+          <th className={`${cn.bb} ${cn.br}`} style={{ padding: '0 8px' }}>Economy</th>
+          <th className={`${cn.bb} ${cn.br}`} style={{ padding: '0 8px' }}>Strong</th>
+          <th className={cn.bb} style={{ padding: '0 8px' }}>Weak</th>
         </tr>
       </thead>
       <tbody>{linkRows}</tbody>
