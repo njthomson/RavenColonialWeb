@@ -106,8 +106,6 @@ export class FleetCarrier extends Component<FleetCarrierProps, FleetCarrierState
   render() {
     const { fc, errorMsg, loading, saving, refreshing, blockRefresh } = this.state;
 
-    const isSquadFC = fc?.name.length === 4;
-
     return <Panel
       className={css}
       isOpen
@@ -123,10 +121,10 @@ export class FleetCarrier extends Component<FleetCarrierProps, FleetCarrierState
       onRenderHeader={() => {
         return <StackH style={{ marginLeft: 4, fontSize: 20, fontWeight: 600, width: '100%' }}>
           {!refreshing && !loading && !saving && <IconButton
-            title={isSquadFC ? 'Squadron FCs not currently supported' : 'Refresh FC data from Frontier'}
+            title={'Refresh FC data from Frontier. Sometimes this may be stale data.'}
             className={cn.bBox}
-            iconProps={{ iconName: 'Refresh', style: { fontWeight: 'bold', color: asGrey(refreshing || !!blockRefresh || isSquadFC) } }}
-            disabled={refreshing || !!blockRefresh || isSquadFC}
+            iconProps={{ iconName: 'Refresh', style: { fontWeight: 'bold', color: asGrey(refreshing || !!blockRefresh) } }}
+            disabled={refreshing || !!blockRefresh}
             onClick={() => {
               this.setState({ refreshing: true });
               api.fc.refreshFC(this.props.marketId)
