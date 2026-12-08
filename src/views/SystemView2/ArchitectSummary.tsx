@@ -120,8 +120,7 @@ interface ArchitectSummaryState {
 
   loadingStats?: boolean;
   cmdrStats?: CmdrStats;
-  cmdrStatsLast7?: CmdrStatsDay;
-  cmdrStatsLast28?: CmdrStatsDay;
+  cmdrStatsLast?: CmdrStatsDay[];
 }
 
 export class ArchitectSummary extends Component<ArchitectSummaryProps, ArchitectSummaryState> {
@@ -147,9 +146,11 @@ export class ArchitectSummary extends Component<ArchitectSummaryProps, Architect
     if (prevState.loadingStats === undefined && this.state.loadingStats === true && !this.state.cmdrStats) {
       api.cmdr.getMyStats()
         .then(stats => {
+          const cmdrStatsLast: CmdrStatsDay[] = [];
+
           const ago7D = new Date(Date.now() - (oneDay * 7)).toISOString();
           const last7Days = stats.days.filter(d => d.date >= ago7D)
-          const cmdrStatsLast7 = {
+          cmdrStatsLast[0] = {
             date: '-7',
             count: sum(last7Days.map(d => d.count ?? 0)),
             sum: sum(last7Days.map(d => d.sum ?? 0)),
@@ -157,9 +158,29 @@ export class ArchitectSummary extends Component<ArchitectSummaryProps, Architect
             sumFC: sum(last7Days.map(d => d.sumFC ?? 0)),
           } as CmdrStatsDay;
 
+          const ago14D = new Date(Date.now() - (oneDay * 14)).toISOString();
+          const last14Days = stats.days.filter(d => d.date >= ago14D)
+          cmdrStatsLast[1] = {
+            date: '-14',
+            count: sum(last14Days.map(d => d.count ?? 0)),
+            sum: sum(last14Days.map(d => d.sum ?? 0)),
+            countFC: sum(last14Days.map(d => d.countFC ?? 0)),
+            sumFC: sum(last14Days.map(d => d.sumFC ?? 0)),
+          } as CmdrStatsDay;
+
+          const ago21D = new Date(Date.now() - (oneDay * 21)).toISOString();
+          const last21Days = stats.days.filter(d => d.date >= ago21D)
+          cmdrStatsLast[2] = {
+            date: '-21',
+            count: sum(last21Days.map(d => d.count ?? 0)),
+            sum: sum(last21Days.map(d => d.sum ?? 0)),
+            countFC: sum(last21Days.map(d => d.countFC ?? 0)),
+            sumFC: sum(last21Days.map(d => d.sumFC ?? 0)),
+          } as CmdrStatsDay;
+
           const ago28D = new Date(Date.now() - (oneDay * 28)).toISOString();
           const last28Days = stats.days.filter(d => d.date >= ago28D)
-          const cmdrStatsLast28 = {
+          cmdrStatsLast[3] = {
             date: '-28',
             count: sum(last28Days.map(d => d.count ?? 0)),
             sum: sum(last28Days.map(d => d.sum ?? 0)),
@@ -170,8 +191,7 @@ export class ArchitectSummary extends Component<ArchitectSummaryProps, Architect
           this.setState({
             loadingStats: false,
             cmdrStats: stats,
-            cmdrStatsLast7: cmdrStatsLast7,
-            cmdrStatsLast28: cmdrStatsLast28,
+            cmdrStatsLast: cmdrStatsLast,
           });
         })
         .catch(err => {
@@ -433,7 +453,7 @@ export class ArchitectSummary extends Component<ArchitectSummaryProps, Architect
   }
 
   render() {
-    const { loading, systems, updatingPop, onlyFav, showMoreStats, moreStats, showHelped, loadingHelped, systemsHelped, loadingStats, cmdrStats, cmdrStatsLast7, cmdrStatsLast28 } = this.state;
+    const { loading, systems, updatingPop, onlyFav, showMoreStats, moreStats, showHelped, loadingHelped, systemsHelped, loadingStats, cmdrStats, cmdrStatsLast } = this.state;
 
     const filtered = systems?.filter(snapshot => snapshot.fav);
     const rows = (onlyFav && filtered?.length ? filtered : systems)?.map(snapshot => {
@@ -683,33 +703,42 @@ export class ArchitectSummary extends Component<ArchitectSummaryProps, Architect
 
           <h2 style={{ fontWeight: 'normal' }}>
             Daily haul statistics:
-            <small style={{ paddingLeft: 32, color: 'grey', fontSize: 12 }}>Note: FC cargo tracking began at the end of November 2026</small>
+            <small style={{ paddingLeft: 32, color: 'grey', fontSize: 12 }}>
+              Note: FC cargo tracking began at the end of November 2026
+
+            </small>
           </h2>
-          {loadingStats && <div style={{ display: 'inline-block' }}><Spinner size={SpinnerSize.medium} label='Loading stats...' labelPosition='right' /></div>}
-          {!!cmdrStats && <div style={{ fontSize: 14 }}>
-            <div>Hauled: {cmdrStats.countAllDays.toLocaleString()} days since {new Date(cmdrStats.countSince).toLocaleDateString()}</div>
+          <div style={{ color: appTheme.palette.yellowDark, fontSize: 10, marginTop: -16, marginBottom: 10 }}><Icon className='icon-inline' iconName='Warning' />&nbsp;Experimental feature</div>          {!!loadingStats && <div style={{ display: 'inline-block' }}><Spinner size={SpinnerSize.medium} label='Loading stats...' labelPosition='right' /></div>}
+          {!!cmdrStats && !!cmdrStatsLast && <div style={{ fontSize: 14 }}>
+            <div style={{ marginBottom: 8 }}>Hauled: {cmdrStats.countAllDays.toLocaleString()} days since {new Date(cmdrStats.countSince).toLocaleDateString()}</div>
 
             <table className={css.cmdrStats} cellPadding={2} cellSpacing='0'>
               <thead>
-                <tr><th /><th>Last 7 days</th><th>Last 28 days</th><th>All time</th></tr>
+                <tr><th /><th>Last 7 days</th><th>Last 14 days</th><th>Last 21 days</th><th>Last 28 days</th><th>All time</th></tr>
               </thead>
               <tbody>
                 <tr>
                   <th>To construction sites:</th>
-                  <td>{cmdrStatsLast7?.sum.toLocaleString()}</td>
-                  <td>{cmdrStatsLast28?.sum.toLocaleString()}</td>
+                  <td>{cmdrStatsLast[0]?.sum.toLocaleString()}</td>
+                  <td>{cmdrStatsLast[1]?.sum.toLocaleString()}</td>
+                  <td>{cmdrStatsLast[2]?.sum.toLocaleString()}</td>
+                  <td>{cmdrStatsLast[3]?.sum.toLocaleString()}</td>
                   <td>{cmdrStats.allTimeSum.toLocaleString()}</td>
                 </tr>
                 <tr>
                   <th>Delivered to FC:</th>
-                  <td>{cmdrStatsLast7?.sumFC.toLocaleString()}</td>
-                  <td>{cmdrStatsLast28?.sumFC.toLocaleString()}</td>
+                  <td>{cmdrStatsLast[0]?.sumFC.toLocaleString()}</td>
+                  <td>{cmdrStatsLast[1]?.sumFC.toLocaleString()}</td>
+                  <td>{cmdrStatsLast[2]?.sumFC.toLocaleString()}</td>
+                  <td>{cmdrStatsLast[3]?.sumFC.toLocaleString()}</td>
                   <td>{cmdrStats.allTimeSumFC.toLocaleString()}</td>
                 </tr>
                 <tr>
                   <th>Total hauled:</th>
-                  <td>{((cmdrStatsLast7?.sum ?? 0) + (cmdrStatsLast7?.sumFC ?? 0)).toLocaleString()}</td>
-                  <td>{((cmdrStatsLast28?.sum ?? 0) + (cmdrStatsLast28?.sumFC ?? 0)).toLocaleString()}</td>
+                  <td>{((cmdrStatsLast[0]?.sum ?? 0) + (cmdrStatsLast[0]?.sumFC ?? 0)).toLocaleString()}</td>
+                  <td>{((cmdrStatsLast[1]?.sum ?? 0) + (cmdrStatsLast[1]?.sumFC ?? 0)).toLocaleString()}</td>
+                  <td>{((cmdrStatsLast[2]?.sum ?? 0) + (cmdrStatsLast[2]?.sumFC ?? 0)).toLocaleString()}</td>
+                  <td>{((cmdrStatsLast[3]?.sum ?? 0) + (cmdrStatsLast[3]?.sumFC ?? 0)).toLocaleString()}</td>
                   <td>{(cmdrStats.allTimeSum + cmdrStats.allTimeSumFC).toLocaleString()}</td>
                 </tr>
               </tbody>
@@ -872,7 +901,6 @@ const getMyDeliveryChart = (cmdrStats: CmdrStats) => {
       isCalloutForStack
       data={data}
       height={200}
-      styles={{ chartWrapper: 'cmdrs-over-time' }}
       enableReflow
       hideTickOverlap
       wrapXAxisLables
