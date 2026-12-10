@@ -337,12 +337,12 @@ export class App extends Component<AppProps, AppState> {
             {
               className: cn.bBox,
               id: 'view-table2', key: 'tab2',
-              iconProps: { iconName: 'Warning', style: { color: appTheme.palette.yellowDark } },
+              iconProps: { iconName: 'Error', style: { color: appTheme.palette.yellowDark } },
               text: 'Live Issues',
               style: { color: appTheme.palette.yellowDark },
               title: 'The table of everything',
               onClick: ev => {
-                alert(`There are on-going issues with Frontier APIs.\n\nUntil these are resolved, the following may not work properly:\n- Logging in\n- Pulling Fleet Carrier cargo\n- The "Docked? Build it" button\n\nPlease check back later, and we apologise for the invconvenience.`);
+                alert(`There are still issues with Frontier APIs.\nThere is progress and these should behave now:\n- Logging in\n- Pulling Fleet Carrier cargo\n\nHowever the "Docked? Build it" button still will not work.\n\nPlease check back later, and we apologise for the invconvenience.`);
               },
             },
             {
