@@ -65,6 +65,7 @@ export interface ProjectRef extends ProjectRefComplete {
   timeCompleted?: string;
   maxNeed: number;
   notes?: string;
+  protect?: boolean;
 
   /** @deprecated */
   bodyType?: BodyType;

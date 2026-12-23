@@ -1,6 +1,6 @@
 import './EditProject.css';
 import * as api from '../../api';
-import { ActionButton, DatePicker, DefaultButton, DirectionalHint, Icon, IconButton, Label, MessageBar, MessageBarType, Modal, PrimaryButton, Spinner, Stack, TimePicker } from "@fluentui/react";
+import { ActionButton, Checkbox, DatePicker, DefaultButton, DirectionalHint, Icon, IconButton, Label, MessageBar, MessageBarType, Modal, PrimaryButton, Spinner, Stack, TimePicker } from "@fluentui/react";
 import { Component } from "react";
 import { CreateProject, fc_loading, Project, ProjectRef } from "../../types";
 import { cn, appTheme } from "../../theme";
@@ -283,6 +283,16 @@ export class EditProject extends Component<ChooseEditProjectProps, ChooseEditPro
               <td><Label>Market ID:</Label></td>
               <td>
                 <input className='tinput' type='text' value={editProject.marketId} onChange={(ev) => this.updateProjData('marketId', parseInt(ev.target.value))} style={{ backgroundColor: appTheme.palette.white, color: appTheme.palette.black, border: '1px solid ' + appTheme.palette.black }} />
+              </td>
+            </tr>
+            <tr>
+              <td />
+              <td>
+                <Checkbox
+                  label="Protect Project"
+                  checked={editProject.protect}
+                  onChange={(ev, checked) => this.updateProjData('protect', checked)}
+                />
               </td>
             </tr>
 

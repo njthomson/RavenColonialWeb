@@ -18,6 +18,7 @@ import { Link2 } from '../components/LinkSrvSurvey';
 import { EditNotes } from './SystemView2/SystemView2';
 import { getSiteType } from '../site-data';
 import { ShowCoachingMarks } from '../components/ShowCoachingMarks';
+import { CalloutMsg } from '../components/CalloutMsg';
 
 const css = mergeStyles({
   '.ms-Button--action, .ms-Button--icon': {
@@ -873,10 +874,11 @@ export class NexusView extends Component<NexusViewProps, NexusViewState> {
       const isCurrent = s.id64 === currentSystem?.id64;
 
       const bc = flip ? undefined : appTheme.palette.themeLighter;
-      const bb = (isComplete || isCurrent ? '2px solid ' : '2px dotted ') + appTheme.palette.themeTertiary;
+      const isTooFar = s.distance > 15;
+      const bb = (isComplete || isCurrent ? '2px solid ' : '2px dotted ') + (isTooFar ? appTheme.palette.redDark : appTheme.palette.themeTertiary);
 
       const iconName = isHub ? 'ShieldSolid' : isCurrent ? 'Location' : 'LocationDot';
-      const iconColor = isCurrent ? (appTheme.isInverted ? appTheme.palette.yellow : 'goldenrod') : isComplete ? 'grey' : appTheme.palette.themeDark;
+      const iconColor = isTooFar ? 'red' : isCurrent ? (appTheme.isInverted ? appTheme.palette.yellow : 'goldenrod') : isComplete ? 'grey' : appTheme.palette.themeDark;
       const textColor = isCurrent ? iconColor : isComplete ? appTheme.palette.themeTertiary : appTheme.palette.themeSecondary;
 
       const chartData: IChartDataPoint[] | undefined = s.fcs.length && !isCurrent && !isComplete && !s.builds.length ? [{
@@ -912,6 +914,7 @@ export class NexusView extends Component<NexusViewProps, NexusViewState> {
         <td className='c1'>
           <CopyButton text={s.name} fontSize={10} color={appTheme.palette.themeTertiary} />
           <Link target='nexusSys' href={`/#sys=${encodeURIComponent(s.id64)}`} style={{ marginLeft: 4, color: textColor }}>{s.nickname ?? s.name}</Link>
+          {isTooFar && <CalloutMsg msg='This system is more than 15 light years away from the previous system' iconName='Warning' iconStyle={{ fontSize: 12, color: appTheme.palette.yellowDark }} />}
         </td>
 
         <td className='c2' style={{ color: textColor }}>{isHub ? 'Hub' : ' '}</td>
