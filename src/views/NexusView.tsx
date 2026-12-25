@@ -1199,7 +1199,7 @@ export class NexusView extends Component<NexusViewProps, NexusViewState> {
     const sysRow = listRows.find(s => s.id64 === id64);
     if (!expandFC || !fc || !sysRow) { return null; }
 
-    const appliedCargo = sysRow.fromFC[marketId];
+    const appliedCargo = sysRow.fromFC[marketId] ?? {};
     let flip = false;
     return <>
       <Callout
